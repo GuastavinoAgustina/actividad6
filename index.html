@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorador de Videojuegos</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'><path fill='%231a1a1a' d='M2 1.5h1v1h-1zM8 1.5h1v1h-1zM3 2.5h1v1h-1zM7 2.5h1v1h-1zM2 3.5h1v1h-1zM3 3.5h1v1h-1zM4 3.5h1v1h-1zM5 3.5h1v1h-1zM6 3.5h1v1h-1zM7 3.5h1v1h-1zM8 3.5h1v1h-1zM1 4.5h1v1h-1zM2 4.5h1v1h-1zM4 4.5h1v1h-1zM5 4.5h1v1h-1zM6 4.5h1v1h-1zM8 4.5h1v1h-1zM9 4.5h1v1h-1zM0 5.5h1v1h-1zM1 5.5h1v1h-1zM2 5.5h1v1h-1zM3 5.5h1v1h-1zM4 5.5h1v1h-1zM5 5.5h1v1h-1zM6 5.5h1v1h-1zM7 5.5h1v1h-1zM8 5.5h1v1h-1zM9 5.5h1v1h-1zM10 5.5h1v1h-1zM0 6.5h1v1h-1zM2 6.5h1v1h-1zM3 6.5h1v1h-1zM4 6.5h1v1h-1zM5 6.5h1v1h-1zM6 6.5h1v1h-1zM7 6.5h1v1h-1zM8 6.5h1v1h-1zM10 6.5h1v1h-1zM0 7.5h1v1h-1zM2 7.5h1v1h-1zM8 7.5h1v1h-1zM10 7.5h1v1h-1zM3 8.5h1v1h-1zM4 8.5h1v1h-1zM6 8.5h1v1h-1zM7 8.5h1v1h-1z'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Explorador de Videojuegos</h1>
+    <p class="sub">Backloggd · <span id="kpi-total-raw"></span> juegos únicos lanzados entre 1980 y 2025</p>
+  </div>
+  <img class="hero-gif" src="tumblr_mz6uqePkJP1qciqqno1_500.gif" alt="" aria-hidden="true">
+</header>
+
+<section class="filters" aria-label="Filtros">
+  <label class="f search">Buscar
+    <input id="f-search" type="search" placeholder="Título o desarrollador…">
+  </label>
+  <label class="f">Género
+    <select id="f-genre"><option value="">Todos</option></select>
+  </label>
+  <label class="f">Desde
+    <select id="f-from"></select>
+  </label>
+  <label class="f">Hasta
+    <select id="f-to"></select>
+  </label>
+  <label class="f">Rating mínimo <output id="f-rating-out">0.0</output>
+    <input id="f-rating" type="range" min="0" max="5" step="0.1" value="0">
+  </label>
+  <button id="f-reset" class="ghost">Limpiar filtros</button>
+</section>
+
+<section class="kpis">
+  <div class="kpi"><span class="kl">Juegos</span><span class="kv" id="k-n"></span></div>
+  <div class="kpi"><span class="kl">Rating promedio</span><span class="kv" id="k-r"></span></div>
+  <div class="kpi"><span class="kl">Jugadas totales</span><span class="kv" id="k-p"></span></div>
+  <div class="kpi"><span class="kl">Mejor valorado</span><span class="kv sm" id="k-top"></span></div>
+</section>
+
+<main class="grid">
+  <article class="card wide">
+    <header><h2>Lanzamientos por año</h2><p>Clic en una barra para filtrar ese año.</p></header>
+    <div class="chart" id="c-years"></div>
+  </article>
+
+  <article class="card">
+    <header><h2>Distribución del rating</h2><p>Cantidad de juegos por rango de puntaje (0–5).</p></header>
+    <div class="chart" id="c-hist"></div>
+  </article>
+
+  <article class="card">
+    <header class="row"><div><h2>Géneros</h2><p>Clic para filtrar por género.</p></div>
+      <div class="seg" id="s-genre">
+        <button data-v="n" class="on">Cantidad</button><button data-v="r">Rating</button><button data-v="p">Jugadas</button>
+      </div></header>
+    <div class="chart" id="c-genres"></div>
+  </article>
+
+  <article class="card wide">
+    <header class="row"><div><h2>Popularidad vs. valoración</h2><p>Cada punto es un juego (eje X logarítmico). Clic para ver el detalle.</p></div>
+      <label class="f inline">Eje X
+        <select id="s-x">
+          <option value="p">Jugadas</option><option value="w">Wishlist</option>
+          <option value="b">Backlogs</option><option value="pg">Jugando ahora</option>
+          <option value="nr">Nº de reseñas</option>
+        </select></label></header>
+    <div class="chart" id="c-scatter"></div>
+  </article>
+
+  <article class="card wide">
+    <header class="row"><div><h2>Géneros a lo largo del tiempo</h2><p>Por quinquenio · 12 géneros más frecuentes.</p></div>
+      <div class="seg" id="s-heat">
+        <button data-v="n" class="on">Cantidad</button><button data-v="r">Rating promedio</button>
+      </div></header>
+    <div class="chart" id="c-heat"></div>
+    <div class="ramp" id="heat-legend"></div>
+  </article>
+
+  <article class="card">
+    <header class="row"><div><h2>Ranking</h2><p>Top 15 según la métrica elegida.</p></div>
+      <label class="f inline">Métrica
+        <select id="s-rank">
+          <option value="p">Jugadas</option><option value="r">Rating</option><option value="w">Wishlist</option>
+          <option value="b">Backlogs</option><option value="pg">Jugando ahora</option><option value="tl">Veces listado</option>
+        </select></label></header>
+    <div class="chart" id="c-rank"></div>
+  </article>
+
+  <article class="card">
+    <header><h2>Desarrolladores con más juegos</h2><p>Top 15 · etiqueta = rating promedio.</p></header>
+    <div class="chart" id="c-teams"></div>
+  </article>
+
+  <article class="card wide">
+    <header class="row"><div><h2>Tabla de juegos</h2><p>Clic en una columna para ordenar; clic en una fila para ver el detalle.</p></div>
+      <span class="muted" id="t-count"></span></header>
+    <div class="table-wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <button class="ghost more" id="t-more">Mostrar más</button>
+  </article>
+</main>
+
+<div id="tip" role="tooltip"></div>
+
+<dialog id="detail">
+  <button class="close ghost" aria-label="Cerrar">✕</button>
+  <div id="detail-body"></div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="data/games.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
