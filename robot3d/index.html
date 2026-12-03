@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recorrido del robot</title>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="data.js"></script>
+<script src="terrain.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f4f4f2;
+    --surface-1: #fcfcfb;
+    --border: #e2e1dc;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #8a8984;
+    --grid: #ecebe7;
+    --line-muted: #d3d2cc;
+    --series-1: #2a78d6;
+    --accent: #eb6834;
+    --ghost: #6250d6;
+    --terrain-hi: #efece6;
+    --terrain-lo: #9a9385;
+    --contour: #bdb7aa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-0: #121211;
+      --surface-1: #1a1a19;
+      --border: #2e2e2c;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8f8e86;
+      --grid: #262624;
+      --line-muted: #3d3d3a;
+      --series-1: #3987e5;
+      --accent: #d95926;
+      --ghost: #9085e9;
+      --terrain-hi: #77726a;
+      --terrain-lo: #2c2a27;
+      --contour: #55524c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-0: #121211;
+    --surface-1: #1a1a19;
+    --border: #2e2e2c;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #8f8e86;
+    --grid: #262624;
+    --line-muted: #3d3d3a;
+    --series-1: #3987e5;
+    --accent: #d95926;
+    --ghost: #9085e9;
+    --terrain-hi: #77726a;
+    --terrain-lo: #2c2a27;
+    --contour: #55524c;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--surface-0);
+    color: var(--text-primary);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 20px 24px 28px;
+  }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--text-secondary); font-size: 13px; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; margin-bottom: 14px;
+  }
+  button, select, .file-btn {
+    font: inherit; color: var(--text-primary); background: var(--surface-0);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer;
+  }
+  button:hover, select:hover, .file-btn:hover { border-color: var(--text-muted); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  #play { min-width: 96px; font-weight: 600; }
+  .clock { font-variant-numeric: tabular-nums; min-width: 190px; }
+  .clock b { font-size: 16px; font-weight: 600; }
+  .clock span { color: var(--text-secondary); font-size: 12px; display: block; }
+  #scrub { flex: 1 1 220px; accent-color: var(--accent); min-width: 160px; }
+  label.inline { color: var(--text-secondary); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .file-btn input { display: none; }
+  .file-btn { font-size: 13px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 14px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 14px 0; }
+  .card-head h2 { font-size: 14px; font-weight: 600; margin: 0; }
+  .card-head .note { color: var(--text-muted); font-size: 12px; }
+
+  #plot3d { width: 100%; height: 600px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 14px 12px; color: var(--text-secondary); font-size: 12px; }
+  .legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .sw-line { width: 18px; height: 3px; border-radius: 2px; }
+  .sw-dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface-1); }
+  .sw-terrain { width: 22px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--terrain-hi), var(--terrain-lo)); border: 1px solid var(--border); }
+  .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; }
+  .tools label { color: var(--text-secondary); font-size: 12px; display: flex; align-items: center; gap: 5px; }
+  .tools select { font-size: 12px; padding: 3px 6px; }
+  .tools select:disabled, .tools input:disabled + span { opacity: .5; }
+  .attrib { color: var(--text-muted); font-size: 11px; padding: 0 14px 12px; margin: -4px 0 0; }
+
+  .series { padding: 6px 14px 12px; }
+  .mini { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--grid); }
+  .mini:last-of-type { border-bottom: 0; }
+  .mini .lab { font-size: 12px; color: var(--text-secondary); line-height: 1.25; }
+  .mini .val { font-size: 17px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .mini .val small { font-size: 11px; font-weight: 400; color: var(--text-muted); margin-left: 3px; }
+  .mini canvas { width: 100%; height: 58px; display: block; cursor: crosshair; touch-action: none; }
+  .axis-row { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; }
+  #axis { width: 100%; height: 20px; display: block; }
+  .hint { color: var(--text-muted); font-size: 12px; padding: 0 14px 12px; }
+  #status { color: var(--text-muted); font-size: 12px; margin-top: 12px; }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    #plot3d { height: 440px; }
+  }
+  @media (max-width: 520px) {
+    body { padding: 14px 16px 20px; }
+    .mini, .axis-row { grid-template-columns: 104px minmax(0, 1fr); }
+    #plot3d { height: 360px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recorrido del robot sobre el fondo</h1>
+  <span class="sub" id="subtitle">Inmersión S0809 · 25 jul 2025</span>
+</header>
+
+<div class="controls" role="group" aria-label="Reproducción">
+  <button id="play" type="button" aria-label="Reproducir">▶ Reproducir</button>
+  <button id="restart" type="button" title="Volver al inicio">⟲</button>
+  <div class="clock"><b id="clock">00:00:00</b><span id="elapsed">transcurrido 0 min</span></div>
+  <input id="scrub" type="range" min="0" max="1" step="1" value="0" aria-label="Tiempo">
+  <label class="inline">Velocidad
+    <select id="speed">
+      <option value="60">1 min por segundo</option>
+      <option value="300">5 min por segundo</option>
+      <option value="600" selected>10 min por segundo</option>
+      <option value="1200">20 min por segundo</option>
+      <option value="3000">50 min por segundo</option>
+    </select>
+  </label>
+  <label class="file-btn" title="Cargar el CSV original para usar todos los puntos">Cargar CSV…<input id="file" type="file" accept=".csv,text/csv"></label>
+</div>
+
+<div class="layout">
+  <section class="card">
+    <div class="card-head">
+      <h2>Posición en 3D</h2>
+      <div class="tools">
+        <label>Terreno
+          <select id="terrain">
+            <option value="detalle" selected>Detalle (alta resolución)</option>
+            <option value="entorno">Entorno (8 km)</option>
+            <option value="canon">Cañón (44 km)</option>
+            <option value="none">Sin terreno</option>
+          </select>
+        </label>
+        <label>Exageración vertical
+          <select id="exag">
+            <option value="1">×1</option><option value="2">×2</option><option value="5">×5</option>
+            <option value="10">×10</option><option value="20" selected>×20</option><option value="50">×50</option>
+          </select>
+        </label>
+        <label title="Desplaza la batimetría y la corrige con el fondo medido por el robot (profundidad + altura), para que el recorrido quede apoyado sobre el terreno"><input type="checkbox" id="align" checked><span id="alignLabel">Ajustar al fondo medido por el robot</span></label>
+      </div>
+    </div>
+    <div id="plot3d"></div>
+    <div class="legend">
+      <span id="legTerrain"><i class="sw-terrain"></i>Fondo (batimetría GMRT ajustada con el robot)</span>
+      <span><i class="sw-line" style="background:var(--line-muted)"></i>Recorrido completo</span>
+      <span><i class="sw-line" style="background:var(--series-1)"></i>Recorrido hasta ahora</span>
+      <span><i class="sw-dot" style="background:var(--accent)"></i>Posición actual (la línea corta marca el rumbo)</span>
+      <span><i class="sw-dot" style="background:var(--ghost)"></i>Instante bajo el cursor</span>
+    </div>
+    <p class="attrib" id="attrib"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Variables en el tiempo</h2>
+      <span class="note" id="readmode">valor actual</span>
+    </div>
+    <div class="series" id="series"></div>
+    <p class="hint">Pasá el cursor por un gráfico para ver ese instante; hacé clic o arrastrá para moverte en el tiempo. Atajos: espacio = reproducir/pausar, ← → = paso a paso.</p>
+  </section>
+</div>
+<div id="status"></div>
+
+<script>
+(() => {
+  const VARS = [
+    { key: 'depth', label: 'Profundidad', unit: 'm', dec: 2, invert: true },
+    { key: 'alt',   label: 'Altura sobre el fondo', unit: 'm', dec: 3 },
+    { key: 'headU', label: 'Rumbo', unit: '°', dec: 1, wrap: true },
+    { key: 'temp',  label: 'Temperatura', unit: '°C', dec: 4 },
+    { key: 'o2c',   label: 'Concentración de O₂', unit: '', dec: 2 },
+    { key: 'o2s',   label: 'Saturación de O₂', unit: '%', dec: 2 },
+    { key: 'sal',   label: 'Salinidad', unit: 'PSU', dec: 4 },
+  ];
+  const COLS = {
+    time: 'Timestamp', lat: 'Latitude_ddeg', lon: 'Longitude_ddeg', depth: 'Depth_m', alt: 'Altitude_m',
+    head: 'HeadingTrue_deg', temp: 'Temperature_C', o2c: 'O2_Concentration', o2s: 'O2_Saturation', sal: 'Salinity_PSU',
+  };
+
+  const $ = id => document.getElementById(id);
+  const pad2 = n => String(n).padStart(2, '0');
+  const fmtClock = s => { s = ((Math.round(s) % 86400) + 86400) % 86400; return pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60); };
+  const fmtElapsed = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${pad2(m)} min` : `${m} min ${pad2(s % 60)} s`; };
+  const fmtNum = (v, d) => v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  // ---------- Datos ----------
+  function parseCSV(text, defaultDate) {
+    const lines = text.trim().split(/\r?\n/);
+    const head = lines[0].split(',').map(s => s.trim());
+    const idx = {};
+    for (const k in COLS) {
+      idx[k] = head.indexOf(COLS[k]);
+      if (idx[k] < 0) throw new Error('Falta la columna "' + COLS[k] + '"');
+    }
+    const D = { t: [], lat: [], lon: [], depth: [], alt: [], head: [], temp: [], o2c: [], o2s: [], sal: [] };
+    let t0 = null, clock0 = 0, prev = -Infinity, dayOff = 0, date = null;
+    for (let i = 1; i < lines.length; i++) {
+      const c = lines[i].split(',');
+      if (c.length < head.length) continue;
+      const ts = c[idx.time].trim();
+      const m = ts.match(/(\d{1,2}):(\d{2}):(\d{2})/);
+      if (!m) continue;
+      const dm = ts.match(/(\d{4})-(\d{2})-(\d{2})/);
+      let s = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+      if (dm) { if (!date) date = dm[0]; s += Date.UTC(+dm[1], +dm[2] - 1, +dm[3]) / 1000; }
+      else { s += dayOff; if (s < prev) { dayOff += 86400; s += 86400; } }
+      const row = {};
+      let ok = true;
+      for (const k in COLS) if (k !== 'time') { row[k] = parseFloat(c[idx[k]]); if (!isFinite(row[k])) ok = false; }
+      if (!ok || s <= prev) continue;
+      if (t0 === null) { t0 = s; clock0 = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]); }
+      prev = s;
+      D.t.push(s - t0);
+      for (const k in row) D[k].push(row[k]);
+    }
+    if (D.t.length < 2) throw new Error('El archivo no tiene suficientes filas válidas');
+    D.clock0 = clock0;
+    D.date = date || defaultDate || '';
+    D.n = D.t.length;
+    D.T = D.t[D.n - 1];
+    // Proyección local en metros (Este/Norte) respecto del centro del recorrido
+    const lat0 = (Math.min(...D.lat) + Math.max(...D.lat)) / 2;
+    const lon0 = (Math.min(...D.lon) + Math.max(...D.lon)) / 2;
+    const p = lat0 * Math.PI / 180;
+    const mLat = 111132.92 - 559.82 * Math.cos(2 * p) + 1.175 * Math.cos(4 * p);
+    const mLon = 111412.84 * Math.cos(p) - 93.5 * Math.cos(3 * p);
+    Object.assign(D, { lat0, lon0, mLat, mLon });
+    D.E = D.lon.map(v => (v - lon0) * mLon);
+    D.N = D.lat.map(v => (v - lat0) * mLat);
+    D.step = D.T / (D.n - 1);
+    // Rumbo "desenvuelto": sin saltos al cruzar 0°/360°
+    D.headU = [D.head[0]];
+    for (let i = 1; i < D.n; i++) D.headU.push(D.headU[i - 1] + (((D.head[i] - D.head[i - 1]) % 360 + 540) % 360 - 180));
+    return D;
+  }
+
+  // ---------- Estado ----------
+  let D = null, cur = 0, playing = false, hoverT = null, hover3d = false;
+  let speed = 600, lastFrame = null, last3d = 0, colors = {};
+
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const g = n => cs.getPropertyValue(n).trim();
+    colors = {
+      s0: g('--surface-0'), s1: g('--surface-1'), border: g('--border'), tp: g('--text-primary'), ts: g('--text-secondary'),
+      tm: g('--text-muted'), grid: g('--grid'), muted: g('--line-muted'), series: g('--series-1'), accent: g('--accent'), ghost: g('--ghost'),
+      terHi: g('--terrain-hi'), terLo: g('--terrain-lo'), contour: g('--contour'),
+    };
+  }
+
+  function locate(t) { // índice inferior y fracción
+    t = Math.max(0, Math.min(D.T, t));
+    let lo = 0, hi = D.n - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (D.t[mid] <= t) lo = mid; else hi = mid; }
+    const span = D.t[hi] - D.t[lo];
+    return { i: lo, j: hi, f: span > 0 ? (t - D.t[lo]) / span : 0 };
+  }
+  function valueAt(key, t) {
+    const { i, j, f } = locate(t);
+    const a = D[key][i], b = D[key][j];
+    return a + (b - a) * f;
+  }
+
+  // ---------- Terreno (batimetría GMRT) ----------
+  const TERR = window.TERRAIN || {};
+  const EXAG_DEFAULT = { detalle: 20, entorno: 20, canon: 10 };
+  const CONTOUR_STEP = { detalle: 1, entorno: 10, canon: 50 };
+  let terrMode = 'detalle', exag = 20, alignOn = true;
+
+  function inGrid(T, lat, lon) {
+    return lon >= T.xll && lon <= T.xll + T.ncols * T.cell && lat >= T.yll && lat <= T.yll + T.nrows * T.cell;
+  }
+  function sampleGrid(T, lat, lon) { // interpolación bilineal entre centros de celda
+    const x = (lon - T.xll) / T.cell - 0.5, y = (lat - T.yll) / T.cell - 0.5;
+    const c0 = Math.max(0, Math.min(T.ncols - 2, Math.floor(x))), r0 = Math.max(0, Math.min(T.nrows - 2, Math.floor(y)));
+    const fx = Math.max(0, Math.min(1, x - c0)), fy = Math.max(0, Math.min(1, y - r0));
+    const v = (r, c) => T.dz[r * T.ncols + c];
+    const a = v(r0, c0), b = v(r0, c0 + 1), c = v(r0 + 1, c0), d = v(r0 + 1, c0 + 1);
+    if (a == null || b == null || c == null || d == null) return null;
+    return ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy) / 10;
+  }
+  // Diferencia mediana entre el fondo medido por el robot (profundidad + altura) y la batimetría
+  function computeOffset() {
+    const T = TERR.entorno || TERR.canon;
+    if (!T) return null;
+    const diffs = [];
+    for (let i = 0; i < D.n; i++) {
+      if (!inGrid(T, D.lat[i], D.lon[i])) continue;
+      const g = sampleGrid(T, D.lat[i], D.lon[i]);
+      if (g != null) diffs.push(D.depth[i] + D.alt[i] - g);
+    }
+    if (diffs.length < D.n / 2) return null;
+    diffs.sort((a, b) => a - b);
+    return diffs[Math.floor(diffs.length / 2)];
+  }
+  function gridFor(mode) {
+    if (mode === 'none') return null;
+    const T = TERR[mode === 'canon' ? 'canon' : 'entorno'];
+    return T && inGrid(T, D.lat0, D.lon0) ? T : null;
+  }
+  const DETAIL_CELL = 3, DETAIL_MARGIN = 150; // m
+  const latOf = n => D.lat0 + n / D.mLat, lonOf = e => D.lon0 + e / D.mLon;
+  function terrainSurface(mode) {
+    const T = gridFor(mode);
+    if (!T) return null;
+    const off = alignOn && D.offset != null ? D.offset : 0;
+    let x = [], y = [], z = [], cellM;
+    if (mode === 'detalle') {
+      // Grilla fina (3 m) alrededor del recorrido, con GMRT interpolada como base
+      const m = DETAIL_MARGIN;
+      const e0 = Math.min(...D.E) - m, e1 = Math.max(...D.E) + m, n0 = Math.min(...D.N) - m, n1 = Math.max(...D.N) + m;
+      for (let e = e0; e <= e1; e += DETAIL_CELL) x.push(e);
+      for (let n = n0; n <= n1; n += DETAIL_CELL) y.push(n);
+      for (const n of y) z.push(x.map(e => { const g = sampleGrid(T, latOf(n), lonOf(e)); return g == null ? null : g + off; }));
+      cellM = DETAIL_CELL;
+    } else {
+      const colE = c => (T.xll + (c + 0.5) * T.cell - D.lon0) * D.mLon;
+      const rowN = r => (T.yll + (r + 0.5) * T.cell - D.lat0) * D.mLat;
+      for (let c = 0; c < T.ncols; c++) x.push(colE(c));
+      for (let r = 0; r < T.nrows; r++) {
+        y.push(rowN(r));
+        z.push(Array.from({ length: T.ncols }, (_, c) => { const v = T.dz[r * T.ncols + c]; return v == null ? null : v / 10 + off; }));
+      }
+      cellM = T.cell * D.mLat;
+    }
+    const fused = alignOn && D.offset != null;
+    if (fused) fuseRobotBottom(T, off, x, y, z);
+    let zmin = Infinity, zmax = -Infinity;
+    for (const row of z) for (const d of row) if (d != null) { if (d < zmin) zmin = d; if (d > zmax) zmax = d; }
+    return { x, y, z, zmin, zmax, cellM, fused };
+  }
+  // Corrige la batimetría con el fondo medido por el robot (profundidad + altura):
+  // 1) suma el residuo robot−GMRT interpolado con un núcleo gaussiano (se desvanece lejos del recorrido);
+  // 2) garantiza que ningún nodo cercano a un punto del recorrido quede por encima de ese fondo medido,
+  //    así la superficie nunca atraviesa la trayectoria.
+  function fuseRobotBottom(T, off, x, y, z) {
+    const dx = Math.abs(x[1] - x[0]), dy = Math.abs(y[1] - y[0]);
+    const sigma = Math.max(8, 0.7 * Math.max(dx, dy)), R = 3 * sigma, K = 0.5;
+    const clampR = Math.hypot(dx, dy) * 1.05;
+    const nx = x.length, ny = y.length;
+    const sw = new Float64Array(nx * ny), swr = new Float64Array(nx * ny);
+    const idxRange = (arr, d, a, b) => { // índices de arr (equiespaciado, creciente) dentro de [a, b]
+      const s = arr[0];
+      return [Math.max(0, Math.ceil((a - s) / d)), Math.min(arr.length - 1, Math.floor((b - s) / d))];
+    };
+    const bottom = D.depth.map((d, i) => d + Math.max(0, D.alt[i]));
+    for (let i = 0; i < D.n; i++) {
+      const g = sampleGrid(T, D.lat[i], D.lon[i]);
+      if (g == null) continue;
+      const res = bottom[i] - (g + off);
+      const [ca, cb] = idxRange(x, dx, D.E[i] - R, D.E[i] + R), [ra, rb] = idxRange(y, dy, D.N[i] - R, D.N[i] + R);
+      for (let r = ra; r <= rb; r++) for (let c = ca; c <= cb; c++) {
+        const d2 = (x[c] - D.E[i]) ** 2 + (y[r] - D.N[i]) ** 2;
+        const w = Math.exp(-d2 / (2 * sigma * sigma));
+        sw[r * nx + c] += w; swr[r * nx + c] += w * res;
+      }
+    }
+    for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) {
+      const k = r * nx + c;
+      if (z[r][c] != null && sw[k] > 0) z[r][c] += swr[k] / (sw[k] + K);
+    }
+    for (let i = 0; i < D.n; i++) {
+      const [ca, cb] = idxRange(x, dx, D.E[i] - clampR, D.E[i] + clampR), [ra, rb] = idxRange(y, dy, D.N[i] - clampR, D.N[i] + clampR);
+      for (let r = ra; r <= rb; r++) for (let c = ca; c <= cb; c++) {
+        if (z[r][c] != null && z[r][c] < bottom[i]) z[r][c] = bottom[i];
+      }
+    }
+  }
+
+  // ---------- 3D ----------
+  const plotEl = $('plot3d');
+  let surf = null;
+  function layout3d() {
+    let spanE = Math.max(...D.E) - Math.min(...D.E) || 1;
+    let spanN = Math.max(...D.N) - Math.min(...D.N) || 1;
+    let big = Math.max(spanE, spanN);
+    let ratio = { x: spanE / big * 1.6, y: spanN / big * 1.6, z: 0.5 };
+    let xr, yr;
+    if (surf) {
+      xr = [surf.x[0], surf.x[surf.x.length - 1]]; yr = [surf.y[0], surf.y[surf.y.length - 1]];
+      spanE = xr[1] - xr[0]; spanN = yr[1] - yr[0]; big = Math.max(spanE, spanN);
+      const zmin = Math.min(surf.zmin, ...D.depth), zmax = Math.max(surf.zmax, ...D.depth);
+      ratio = { x: spanE / big * 1.6, y: spanN / big * 1.6, z: Math.max(0.03, (zmax - zmin) * exag / big * 1.6) };
+    }
+    const axis = (title) => ({
+      title: { text: title, font: { size: 12, color: colors.ts } },
+      color: colors.ts, gridcolor: colors.grid, zerolinecolor: colors.muted, linecolor: colors.muted,
+      showbackground: true, backgroundcolor: colors.s1, tickfont: { size: 10, color: colors.tm }, showspikes: false,
+    });
+    return {
+      paper_bgcolor: colors.s1, plot_bgcolor: colors.s1,
+      font: { family: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif', color: colors.ts, size: 11 },
+      margin: { l: 0, r: 0, t: 0, b: 0 }, showlegend: false, uirevision: terrMode,
+      hoverlabel: { bgcolor: colors.s1, bordercolor: colors.border, font: { color: colors.tp, size: 12 } },
+      scene: {
+        uirevision: terrMode, bgcolor: colors.s1,
+        aspectmode: 'manual', aspectratio: ratio,
+        xaxis: Object.assign(axis('Este (m)'), xr ? { range: xr } : {}),
+        yaxis: Object.assign(axis('Norte (m)'), yr ? { range: yr } : {}),
+        zaxis: Object.assign(axis('Profundidad (m)'), { autorange: 'reversed' }),
+        camera: { eye: { x: 1.25, y: -1.45, z: 0.8 } },
+      },
+    };
+  }
+  function traces3d() {
+    const hov = D.t.map((t, i) => [fmtClock(D.clock0 + t), D.depth[i]]);
+    const tr = [
+      { type: 'scatter3d', mode: 'lines', x: D.E, y: D.N, z: D.depth, customdata: hov,
+        line: { color: colors.muted, width: 3 },
+        hovertemplate: '<b>%{customdata[0]}</b><br>Profundidad %{customdata[1]:.2f} m<br>E %{x:.1f} m · N %{y:.1f} m<extra></extra>' },
+      { type: 'scatter3d', mode: 'lines', x: [], y: [], z: [], line: { color: colors.series, width: 6 }, hoverinfo: 'skip' },
+      { type: 'scatter3d', mode: 'markers', x: [], y: [], z: [], marker: { size: 6, color: colors.ghost, line: { color: colors.s1, width: 2 } }, hoverinfo: 'skip' },
+      { type: 'scatter3d', mode: 'lines', x: [], y: [], z: [], line: { color: colors.accent, width: 5 }, hoverinfo: 'skip' },
+      { type: 'scatter3d', mode: 'markers', x: [], y: [], z: [], marker: { size: 8, color: colors.accent, line: { color: colors.s1, width: 2 } }, hoverinfo: 'skip' },
+      { type: 'scatter3d', mode: 'markers+text', x: [D.E[0], D.E[D.n - 1]], y: [D.N[0], D.N[D.n - 1]], z: [D.depth[0], D.depth[D.n - 1]],
+        text: ['Inicio', 'Fin'], textposition: 'top center', textfont: { size: 11, color: colors.ts },
+        marker: { size: 3, color: colors.tm }, hoverinfo: 'skip' },
+    ];
+    if (surf) {
+      const step = CONTOUR_STEP[terrMode];
+      tr.push({
+        type: 'surface', x: surf.x, y: surf.y, z: surf.z, showscale: false,
+        colorscale: [[0, colors.terHi], [1, colors.terLo]], cmin: surf.zmin, cmax: surf.zmax,
+        lighting: { ambient: 0.65, diffuse: 0.55, specular: 0.04, roughness: 0.95, fresnel: 0.05 },
+        lightposition: { x: -10000, y: 10000, z: 20000 },
+        contours: {
+          z: { show: true, start: Math.ceil(surf.zmin / step) * step, end: surf.zmax, size: step, color: colors.contour, width: 1, highlight: false },
+          x: { highlight: false }, y: { highlight: false },
+        },
+        hovertemplate: 'Fondo (' + (surf.fused ? 'GMRT + robot' : 'GMRT') + '): %{z:.1f} m<br>E %{x:.0f} m · N %{y:.0f} m<extra></extra>',
+      });
+    }
+    return tr;
+  }
+  function build3d() {
+    surf = terrainSurface(terrMode);
+    $('legTerrain').hidden = !surf;
+    $('exag').disabled = !surf;
+    $('align').disabled = !surf || D.offset == null;
+    const parts = [];
+    if (surf) {
+      parts.push(terrMode === 'detalle'
+        ? `Batimetría: GMRT (Ryan et al., 2009; celdas de ~60 m, la máxima disponible) interpolada a una grilla de ${DETAIL_CELL} m; curvas de nivel cada ${CONTOUR_STEP[terrMode]} m.`
+        : `Batimetría: GMRT (Ryan et al., 2009), celdas de ~${Math.round(surf.cellM / 10) * 10} m; curvas de nivel cada ${CONTOUR_STEP[terrMode]} m.`);
+      if (D.offset != null) parts.push(alignOn
+        ? `Terreno desplazado ${fmtNum(Math.abs(D.offset), 1)} m hacia ${D.offset < 0 ? 'arriba' : 'abajo'} y corregido cerca del recorrido con el fondo medido por el robot (profundidad + altura), para que la trayectoria quede apoyada sobre él.`
+        : `Sin alinear: la batimetría queda ${fmtNum(Math.abs(D.offset), 1)} m ${D.offset < 0 ? 'más profunda' : 'menos profunda'} que el fondo medido por el robot.`);
+      parts.push(`Escala vertical ×${exag}.`);
+    } else if (terrMode !== 'none') {
+      parts.push('No hay batimetría cargada para la zona de este recorrido (ver scripts/batimetria_gmrt.js).');
+    } else {
+      parts.push('Escala vertical exagerada para que se vean los cambios de profundidad.');
+    }
+    $('attrib').textContent = parts.join(' ');
+    Plotly.react(plotEl, traces3d(), layout3d(), { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['toImage', 'resetCameraLastSave3d'] });
+    plotEl.removeAllListeners && plotEl.removeAllListeners('plotly_hover');
+    plotEl.on('plotly_hover', ev => {
+      const p = ev.points && ev.points[0];
+      if (p && p.curveNumber === 0) { hover3d = true; hoverT = D.t[p.pointNumber]; drawMinis(); updateReadouts(); }
+    });
+    plotEl.on('plotly_unhover', () => { hover3d = false; hoverT = null; drawMinis(); updateReadouts(); });
+    plotEl.on('plotly_click', ev => {
+      const p = ev.points && ev.points[0];
+      if (p && p.curveNumber === 0) seek(D.t[p.pointNumber]);
+    });
+    update3d(true);
+  }
+  function update3d(force) {
+    const now = performance.now();
+    if (!force && now - last3d < 40) return;
+    last3d = now;
+    const { i } = locate(cur);
+    const e = valueAt('E', cur), n = valueAt('N', cur), z = valueAt('depth', cur), h = valueAt('headU', cur) * Math.PI / 180;
+    const trX = D.E.slice(0, i + 1).concat(e), trY = D.N.slice(0, i + 1).concat(n), trZ = D.depth.slice(0, i + 1).concat(z);
+    const L = 9;
+    const hx = [e, e + L * Math.sin(h)], hy = [n, n + L * Math.cos(h)], hz = [z, z];
+    let gx = [], gy = [], gz = [];
+    if (hoverT !== null && !hover3d) { gx = [valueAt('E', hoverT)]; gy = [valueAt('N', hoverT)]; gz = [valueAt('depth', hoverT)]; }
+    const upd = { x: [trX, hx, [e]], y: [trY, hy, [n]], z: [trZ, hz, [z]] };
+    const idxs = [1, 3, 4];
+    if (!hover3d) { upd.x.push(gx); upd.y.push(gy); upd.z.push(gz); idxs.push(2); }
+    Plotly.restyle(plotEl, upd, idxs);
+  }
+
+  // ---------- Series laterales ----------
+  const seriesEl = $('series');
+  let minis = [], axisCv = null;
+  function buildMinis() {
+    seriesEl.innerHTML = '';
+    minis = VARS.map(v => {
+      const row = document.createElement('div');
+      row.className = 'mini';
+      row.innerHTML = `<div><div class="lab">${v.label}</div><div class="val"><span></span><small>${v.unit}</small></div></div><canvas aria-label="${v.label} en el tiempo"></canvas>`;
+      seriesEl.appendChild(row);
+      const arr = D[v.key];
+      let lo, hi;
+      if (v.fixed) [lo, hi] = v.fixed;
+      else {
+        lo = Math.min(...arr); hi = Math.max(...arr);
+        const pd = (hi - lo) * 0.08 || Math.abs(hi) * 0.01 || 1; lo -= pd; hi += pd;
+      }
+      const m = { v, cv: row.querySelector('canvas'), out: row.querySelector('.val span'), lo, hi };
+      attachPointer(m.cv);
+      return m;
+    });
+    const ar = document.createElement('div');
+    ar.className = 'axis-row';
+    ar.innerHTML = '<div></div><canvas id="axis" aria-hidden="true"></canvas>';
+    seriesEl.appendChild(ar);
+    axisCv = ar.querySelector('canvas');
+    sizeCanvases();
+  }
+  const PADL = 4, PADR = 44; // margen derecho reservado para los rótulos de mín/máx
+  const wrap360 = x => ((x % 360) + 360) % 360;
+  function sizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    for (const c of [...minis.map(m => m.cv), axisCv]) {
+      const w = c.clientWidth, h = c.clientHeight;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    drawMinis(); drawAxis();
+  }
+  function xOf(t, W) { return PADL + (t / D.T) * (W - PADL - PADR); }
+  function tOf(x, W) { return Math.max(0, Math.min(D.T, (x - PADL) / (W - PADL - PADR) * D.T)); }
+
+  function drawMini(m) {
+    const { cv, v, lo, hi } = m;
+    const ctx = cv.getContext('2d');
+    const W = cv.clientWidth, H = cv.clientHeight, pt = 5, pb = 5;
+    ctx.clearRect(0, 0, W, H);
+    const y = val => v.invert ? pt + (val - lo) / (hi - lo) * (H - pt - pb) : H - pb - (val - lo) / (hi - lo) * (H - pt - pb);
+    // guías
+    ctx.strokeStyle = colors.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, pt + .5); ctx.lineTo(W - PADR + 4, pt + .5); ctx.moveTo(0, H - pb - .5); ctx.lineTo(W - PADR + 4, H - pb - .5); ctx.stroke();
+    const arr = D[v.key];
+    const path = () => {
+      ctx.beginPath();
+      for (let i = 0; i < D.n; i++) {
+        const X = xOf(D.t[i], W), Y = y(arr[i]);
+        if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+      }
+    };
+    ctx.lineJoin = 'round'; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = colors.muted; path(); ctx.stroke();
+    const xc = xOf(cur, W);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, xc, H); ctx.clip();
+    ctx.strokeStyle = colors.series; path(); ctx.stroke();
+    ctx.restore();
+    // valores extremos del eje
+    ctx.fillStyle = colors.tm; ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'right';
+    const top = v.invert ? lo : hi, bot = v.invert ? hi : lo;
+    const d = v.wrap ? 0 : Math.max(0, v.dec - 1);
+    ctx.textBaseline = 'middle';
+    if (v.wrap) { // referencias cardinales en lugar de mín/máx
+      const names = ['N', 'E', 'S', 'O'];
+      ctx.strokeStyle = colors.grid; ctx.setLineDash([2, 3]);
+      for (let a = Math.ceil(lo / 90) * 90; a <= hi; a += 90) {
+        const Y = Math.round(y(a)) + .5;
+        ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(W - PADR + 4, Y); ctx.stroke();
+        ctx.fillText(names[wrap360(a) / 90] + ' ' + wrap360(a) + '°', W - 2, Y);
+      }
+      ctx.setLineDash([]);
+    } else {
+      ctx.fillText(fmtNum(top, d), W - 2, pt + 1);
+      ctx.fillText(fmtNum(bot, d), W - 2, H - pb - 1);
+    }
+    // cursor de hover
+    if (hoverT !== null) {
+      const xh = xOf(hoverT, W);
+      ctx.strokeStyle = colors.ghost; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xh + .5, 0); ctx.lineTo(xh + .5, H); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = colors.ghost; ctx.beginPath(); ctx.arc(xh, y(valueAt(v.key, hoverT)), 3, 0, 7); ctx.fill();
+    }
+    // instante actual
+    ctx.strokeStyle = colors.ts; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xc + .5, 0); ctx.lineTo(xc + .5, H); ctx.stroke();
+    ctx.fillStyle = colors.accent; ctx.strokeStyle = colors.s1; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(xc, y(valueAt(v.key, cur)), 4.5, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  function drawMinis() { if (D) minis.forEach(drawMini); }
+  function drawAxis() {
+    const ctx = axisCv.getContext('2d'), W = axisCv.clientWidth, H = axisCv.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = colors.tm; ctx.strokeStyle = colors.muted; ctx.font = '10px system-ui, sans-serif'; ctx.textBaseline = 'top';
+    const stepS = D.T > 5 * 3600 ? 3600 : 1800;
+    const first = Math.ceil(D.clock0 / stepS) * stepS;
+    for (let c = first; c <= D.clock0 + D.T; c += stepS) {
+      const x = xOf(c - D.clock0, W);
+      ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, 4); ctx.stroke();
+      ctx.textAlign = x < 20 ? 'left' : x > W - 20 ? 'right' : 'center';
+      ctx.fillText(fmtClock(c).slice(0, 5), x, 6);
+    }
+  }
+  function updateReadouts() {
+    const t = hoverT !== null ? hoverT : cur;
+    minis.forEach(m => { const x = valueAt(m.v.key, t); m.out.textContent = fmtNum(m.v.wrap ? wrap360(x) : x, m.v.dec); });
+    $('readmode').textContent = hoverT !== null ? 'valor a las ' + fmtClock(D.clock0 + hoverT) : 'valor actual';
+  }
+
+  function attachPointer(cv) {
+    let dragging = false;
+    const t = ev => tOf(ev.clientX - cv.getBoundingClientRect().left, cv.clientWidth);
+    cv.addEventListener('pointerdown', ev => { dragging = true; cv.setPointerCapture(ev.pointerId); seek(t(ev)); });
+    cv.addEventListener('pointermove', ev => {
+      if (dragging) { seek(t(ev)); return; }
+      hoverT = t(ev); hover3d = false; drawMinis(); updateReadouts(); update3d(true);
+    });
+    cv.addEventListener('pointerup', () => { dragging = false; });
+    cv.addEventListener('pointerleave', () => { if (!dragging) { hoverT = null; drawMinis(); updateReadouts(); update3d(true); } });
+  }
+
+  // ---------- Reproducción ----------
+  function render(force) {
+    $('clock').textContent = fmtClock(D.clock0 + cur);
+    $('elapsed').textContent = 'transcurrido ' + fmtElapsed(cur) + ' de ' + fmtElapsed(D.T);
+    $('scrub').value = Math.round(cur);
+    drawMinis(); updateReadouts(); update3d(force);
+  }
+  function seek(t) { cur = Math.max(0, Math.min(D.T, t)); render(true); }
+  function setPlaying(p) {
+    if (p && cur >= D.T) cur = 0;
+    playing = p; lastFrame = null;
+    $('play').textContent = p ? '❚❚ Pausar' : '▶ Reproducir';
+    $('play').setAttribute('aria-label', p ? 'Pausar' : 'Reproducir');
+    if (p) requestAnimationFrame(tick);
+  }
+  function tick(ts) {
+    if (!playing) return;
+    if (lastFrame !== null) {
+      cur += (ts - lastFrame) / 1000 * speed;
+      if (cur >= D.T) { cur = D.T; render(true); setPlaying(false); return; }
+    }
+    lastFrame = ts;
+    render(false);
+    requestAnimationFrame(tick);
+  }
+
+  $('play').addEventListener('click', () => setPlaying(!playing));
+  $('restart').addEventListener('click', () => { seek(0); });
+  $('speed').addEventListener('change', e => { speed = +e.target.value; });
+  $('scrub').addEventListener('input', e => seek(+e.target.value));
+  $('terrain').addEventListener('change', e => {
+    terrMode = e.target.value;
+    if (EXAG_DEFAULT[terrMode]) { exag = EXAG_DEFAULT[terrMode]; $('exag').value = String(exag); }
+    build3d();
+  });
+  $('exag').addEventListener('change', e => { exag = +e.target.value; build3d(); });
+  $('align').addEventListener('change', e => { alignOn = e.target.checked; build3d(); });
+  document.addEventListener('keydown', e => {
+    if (!D || e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type !== 'range')) return;
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight' && e.target.type !== 'range') { e.preventDefault(); seek(cur + D.step); }
+    else if (e.key === 'ArrowLeft' && e.target.type !== 'range') { e.preventDefault(); seek(cur - D.step); }
+  });
+  $('file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { try { load(parseCSV(r.result), f.name); } catch (err) { $('status').textContent = 'No se pudo leer el archivo: ' + err.message; } };
+    r.readAsText(f);
+  });
+
+  function load(data, source) {
+    setPlaying(false);
+    D = data; cur = 0; hoverT = null;
+    D.E = D.E; // ya proyectado
+    $('scrub').max = Math.round(D.T);
+    const [yy, mm, dd] = (D.date || '').split('-');
+    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    $('subtitle').textContent = 'Inmersión S0809' + (yy ? ` · ${+dd} ${meses[+mm - 1]} ${yy}` : '') + ` · ${fmtClock(D.clock0)}–${fmtClock(D.clock0 + D.T)}`;
+    $('status').textContent = `${D.n} registros (uno cada ${Math.round(D.step)} s) · fuente: ${source}. Posición en metros respecto del centro del recorrido; profundidad sin suavizar.`;
+    D.offset = computeOffset();
+    readColors();
+    buildMinis();
+    build3d();
+    render(true);
+  }
+
+  // valores derivados para interpolar posición
+  const origParse = parseCSV;
+  window.addEventListener('resize', () => { if (D) sizeCanvases(); });
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(() => { if (!D) return; readColors(); build3d(); drawMinis(); drawAxis(); });
+
+  try {
+    load(origParse(window.ROBOT_CSV, window.ROBOT_DATE), 'muestra embebida (cada 20 s)');
+    const ht = location.hash.match(/t=(\d+)/);
+    if (ht) seek(+ht[1]);
+    const hm = location.hash.match(/terreno=(\w+)/);
+    if (hm && $('terrain').querySelector(`option[value="${hm[1]}"]`)) { $('terrain').value = hm[1]; $('terrain').dispatchEvent(new Event('change')); }
+  } catch (err) {
+    $('status').textContent = 'Error cargando los datos: ' + err.message;
+  }
+})();
+</script>
+</body>
+</html>

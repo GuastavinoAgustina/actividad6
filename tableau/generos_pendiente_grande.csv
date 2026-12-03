@@ -1,0 +1,47 @@
+genero,lado,orden_lado,puesto,valor,etiqueta,rating_promedio,juegos,cambio_de_puesto,tendencia,destacado
+Adventure,Más producidos,1,1,13871,Adventure (13871),3.13,13871,-7,Baja,Sí
+Adventure,Mejor valorados,2,8,3.13,"Adventure (3,13)",3.13,13871,-7,Baja,Sí
+Indie,Más producidos,1,2,11593,Indie (11593),2.992,11593,-13,Baja,No
+Indie,Mejor valorados,2,15,2.992,"Indie (2,99)",2.992,11593,-13,Baja,No
+RPG,Más producidos,1,3,6679,RPG (6679),3.232,6679,-3,Baja,No
+RPG,Mejor valorados,2,6,3.232,"RPG (3,23)",3.232,6679,-3,Baja,No
+Simulator,Más producidos,1,4,5588,Simulator (5588),3.022,5588,-10,Baja,No
+Simulator,Mejor valorados,2,14,3.022,"Simulator (3,02)",3.022,5588,-10,Baja,No
+Strategy,Más producidos,1,5,5549,Strategy (5549),3.095,5549,-5,Baja,No
+Strategy,Mejor valorados,2,10,3.095,"Strategy (3,10)",3.095,5549,-5,Baja,No
+Shooter,Más producidos,1,6,5189,Shooter (5189),3.046,5189,-6,Baja,Sí
+Shooter,Mejor valorados,2,12,3.046,"Shooter (3,05)",3.046,5189,-6,Baja,Sí
+Puzzle,Más producidos,1,7,4949,Puzzle (4949),3.091,4949,-4,Baja,No
+Puzzle,Mejor valorados,2,11,3.091,"Puzzle (3,09)",3.091,4949,-4,Baja,No
+Platform,Más producidos,1,8,4452,Platform (4452),3.046,4452,-5,Baja,No
+Platform,Mejor valorados,2,13,3.046,"Platform (3,05)",3.046,4452,-5,Baja,No
+Arcade,Más producidos,1,9,3752,Arcade (3752),2.931,3752,-11,Baja,No
+Arcade,Mejor valorados,2,20,2.931,"Arcade (2,93)",2.931,3752,-11,Baja,No
+Sport,Más producidos,1,10,2658,Sport (2658),2.938,2658,-9,Baja,No
+Sport,Mejor valorados,2,19,2.938,"Sport (2,94)",2.938,2658,-9,Baja,No
+Visual Novel,Más producidos,1,11,1877,Visual Novel (1877),3.36,1877,10,Sube,Sí
+Visual Novel,Mejor valorados,2,1,3.36,"Visual Novel (3,36)",3.36,1877,10,Sube,Sí
+Racing,Más producidos,1,12,1872,Racing (1872),2.94,1872,-6,Baja,No
+Racing,Mejor valorados,2,18,2.94,"Racing (2,94)",2.94,1872,-6,Baja,No
+Fighting,Más producidos,1,13,1766,Fighting (1766),2.973,1766,-3,Baja,No
+Fighting,Mejor valorados,2,16,2.973,"Fighting (2,97)",2.973,1766,-3,Baja,No
+Brawler,Más producidos,1,14,1343,Brawler (1343),3.097,1343,5,Sube,No
+Brawler,Mejor valorados,2,9,3.097,"Brawler (3,10)",3.097,1343,5,Sube,No
+Point-and-Click,Más producidos,1,15,1093,Point-and-Click (1093),3.295,1093,13,Sube,No
+Point-and-Click,Mejor valorados,2,2,3.295,"Point-and-Click (3,29)",3.295,1093,13,Sube,No
+Turn Based Strategy,Más producidos,1,16,1063,Turn Based Strategy (1063),3.283,1063,13,Sube,No
+Turn Based Strategy,Mejor valorados,2,3,3.283,"Turn Based Strategy (3,28)",3.283,1063,13,Sube,No
+Music,Más producidos,1,17,817,Music (817),3.258,817,13,Sube,No
+Music,Mejor valorados,2,4,3.258,"Music (3,26)",3.258,817,13,Sube,No
+Tactical,Más producidos,1,18,812,Tactical (812),3.248,812,13,Sube,No
+Tactical,Mejor valorados,2,5,3.248,"Tactical (3,25)",3.248,812,13,Sube,No
+Real Time Strategy,Más producidos,1,19,744,Real Time Strategy (744),3.199,744,12,Sube,No
+Real Time Strategy,Mejor valorados,2,7,3.199,"Real Time Strategy (3,20)",3.199,744,12,Sube,No
+Card & Board Game,Más producidos,1,20,562,Card & Board Game (562),2.942,562,3,Sube,No
+Card & Board Game,Mejor valorados,2,17,2.942,"Card & Board Game (2,94)",2.942,562,3,Sube,No
+Quiz/Trivia,Más producidos,1,21,340,Quiz/Trivia (340),2.844,340,0,Igual,No
+Quiz/Trivia,Mejor valorados,2,21,2.844,"Quiz/Trivia (2,84)",2.844,340,0,Igual,No
+Pinball,Más producidos,1,22,199,Pinball (199),2.779,199,0,Igual,No
+Pinball,Mejor valorados,2,22,2.779,"Pinball (2,78)",2.779,199,0,Igual,No
+MOBA,Más producidos,1,23,26,MOBA (26),2.645,26,0,Igual,No
+MOBA,Mejor valorados,2,23,2.645,"MOBA (2,65)",2.645,26,0,Igual,No
